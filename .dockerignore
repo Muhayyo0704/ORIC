@@ -4,13 +4,12 @@
 venv
 __pycache__
 *.pyc
-*.pyo
-*.pyd
 .env
 .env.*
 !.env.example
 *.db
-*.sqlite
-*.sqlite3
+*.sqlite*
 .DS_Store
-Thumbs.db
+uploads/*
+!uploads/.gitkeep
+*.bat
