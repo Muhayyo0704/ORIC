@@ -1,0 +1,40 @@
+# Maxfiy muhit o'zgaruvchilari (API kalitlar, OAuth, Stripe)
+.env
+.env.*
+!.env.example
+
+# Lokal ma'lumotlar bazasi
+*.db
+*.sqlite
+*.sqlite3
+
+# Python kesh va kompilyatsiya fayllari
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual muhitlar
+.venv/
+venv/
+env/
+ENV/
+
+# Yuklangan foydalanuvchi fayllari (papkaning o'zi saqlanadi)
+uploads/*
+!uploads/.gitkeep
+
+# IDE va tizim fayllari
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Loglar va vaqtinchalik fayllar
+*.log
+*.tmp
