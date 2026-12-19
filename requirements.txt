@@ -1,0 +1,14 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+SQLAlchemy==2.0.36
+psycopg[binary]==3.2.3
+Authlib==1.4.0
+httpx==0.28.1
+itsdangerous==2.2.0
+python-multipart==0.0.20
+stripe==11.4.1
+ddgs==9.1.1
+Pillow==11.1.0
+python-dotenv==1.0.1
+cryptography==48.0.1
+tzdata==2024.2
