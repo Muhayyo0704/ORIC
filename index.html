@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ORIC.AI — Sun’iy intellekt platformasi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 14l5 13 13 5-13 5-5 13-5-13-13-5 13-5z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#070a12;--s1:#0c111c;--s2:#111827;--s3:#182033;--line:rgba(255,255,255,.08);--ink:#e9edf7;--mut:#8b96ad;--acc:#7c5cff;--acc2:#22d3ee;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--grad:linear-gradient(135deg,#7c5cff,#22d3ee);--shadow:0 10px 40px rgba(0,0,0,.35);color-scheme:dark}
+:root[data-theme=light]{--bg:#f3f5fa;--s1:#fff;--s2:#fff;--s3:#eef1f8;--line:rgba(15,23,42,.1);--ink:#121726;--mut:#5f6b85;--shadow:0 10px 30px rgba(30,41,80,.12);color-scheme:light}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(700px 400px at 85% -10%,rgba(124,92,255,.16),transparent),radial-gradient(600px 400px at 0% 110%,rgba(34,211,238,.10),transparent);pointer-events:none}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hide{display:none!important}
+.shell{position:relative;display:grid;grid-template-columns:288px 1fr;height:100%}
+aside{background:var(--s1);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:16px 12px;z-index:30}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.6px;padding:2px 8px 14px}
+.logo{width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;box-shadow:0 6px 18px rgba(124,92,255,.45)}
+.brand span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.newc{display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;border-radius:12px;background:var(--grad);color:#fff;font-weight:600;box-shadow:0 8px 22px rgba(124,92,255,.35);transition:.15s}
+.newc:hover{transform:translateY(-1px);filter:brightness(1.08)}
+nav{display:grid;gap:2px;margin:14px 0 8px}
+nav button{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;color:var(--mut);text-align:left;transition:.12s}
+nav button:hover{background:var(--s3);color:var(--ink)}
+nav button.on{background:var(--s3);color:var(--ink);box-shadow:inset 2px 0 0 var(--acc)}
+.hh{font-size:11px;letter-spacing:.12em;color:var(--mut);padding:10px 12px 6px;text-transform:uppercase}
+.convs{flex:1;overflow:auto;min-height:60px;display:grid;gap:2px;align-content:start}
+.ci{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;color:var(--mut);cursor:pointer}
+.ci span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci:hover,.ci.on{background:var(--s3);color:var(--ink)}
+.ci button{opacity:0;color:var(--mut);padding:2px}.ci:hover button{opacity:1}.ci button:hover{color:var(--bad)}
+.user{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:14px;margin-top:10px;background:var(--s2)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:700;color:#fff;flex:none;background-size:cover;background-position:center}
+.user div{min-width:0;flex:1}.user b,.user small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.user small{color:var(--mut);font-size:12px}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 22px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(12px)}
+.bar h1{font-size:16px;margin:0;font-weight:650;flex:1}
+.ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mut);border:1px solid var(--line);background:var(--s2)}
+.ic:hover{color:var(--ink);border-color:var(--acc)}
+#menu{display:none}
+.chips{display:flex;gap:8px}
+.chip{display:flex;align-items:center;gap:7px;font-size:12px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:var(--s2);color:var(--mut)}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 3px rgba(248,113,113,.15)}
+.chip.ok i{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.15)}.chip.ok{color:var(--ink)}
+select{background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;outline:0}
+select:focus,input:focus,textarea:focus{border-color:var(--acc)}
+.view{display:none;flex:1;min-height:0;flex-direction:column}.view.on{display:flex}
+.scroll{flex:1;overflow:auto;padding:24px 22px 8px}
+.col{max-width:820px;margin:auto;width:100%}
+.hero{text-align:center;padding:7vh 0 24px}
+.hero h2{font-size:clamp(28px,4.4vw,42px);letter-spacing:-1.2px;margin:0 0 10px;line-height:1.15}
+.hero h2 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);margin:0 auto 28px;max-width:520px}
+.sugs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;text-align:left}
+.sug{padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--s2);transition:.15s;display:grid;gap:4px}
+.sug:hover{border-color:var(--acc);transform:translateY(-2px);box-shadow:var(--shadow)}.sug b{font-size:14px}.sug small{color:var(--mut)}
+.m{display:flex;gap:14px;margin:0 0 22px}.m.u{justify-content:flex-end}
+.m.u .body{background:var(--s3);padding:10px 16px;border-radius:18px 18px 4px 18px;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere}
+.m .bot{width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;flex:none;color:#fff}
+.m.a .body{flex:1;min-width:0;overflow-wrap:anywhere}
+.body p{margin:0 0 10px}.body h4{margin:14px 0 6px;font-size:15px}.body ul,.body ol{margin:0 0 10px;padding-left:22px}
+.body a{color:var(--acc2)}.body code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--s3);padding:2px 6px;border-radius:6px}
+.code{margin:10px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0a0e17}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#141b2b;color:#9fb0cf;font-size:12px}
+.ch button{color:#9fb0cf;font-size:12px}.ch button:hover{color:#fff}
+.code pre{margin:0;padding:14px;overflow:auto;color:#dbe5f7}.code code{background:none;padding:0;color:inherit}
+.typing .body:after{content:"";display:inline-block;width:8px;height:16px;background:var(--acc2);margin-left:3px;vertical-align:-2px;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.err{color:var(--bad);background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.3);padding:12px 14px;border-radius:12px}
+.acts{opacity:0;transition:.15s;margin-top:4px}.m:hover .acts{opacity:1}.acts button{color:var(--mut);font-size:12px;display:inline-flex;gap:5px;align-items:center}.acts button:hover{color:var(--ink)}
+.composer{padding:10px 22px 18px}
+.box{max-width:820px;margin:auto;display:flex;align-items:flex-end;gap:10px;background:var(--s2);border:1px solid var(--line);border-radius:20px;padding:10px 10px 10px 18px;box-shadow:var(--shadow);transition:.15s}
+.box:focus-within{border-color:var(--acc)}
+.box textarea{flex:1;background:none;border:0;outline:0;resize:none;max-height:200px;line-height:1.5;padding:8px 0}
+.send{width:40px;height:40px;border-radius:12px;background:var(--grad);color:#fff;display:grid;place-items:center;flex:none}
+.send:disabled{opacity:.4}.send.stop{background:var(--s3);color:var(--ink)}
+.hint{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
+.pad{padding:22px;overflow:auto;flex:1}
+.split{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;max-width:1200px;margin:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1200px;margin:auto}
+.card{background:var(--s2);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card label{font-size:12px;color:var(--mut);letter-spacing:.04em}
+textarea.f,input.f{width:100%;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:12px;outline:0;resize:vertical}
+textarea.f{min-height:120px}.tall{min-height:260px!important}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:110px}.row>.pri,.row>.ic{flex:0 0 auto}
+.pri{background:var(--grad);color:#fff;font-weight:600;padding:11px 20px;border-radius:12px;box-shadow:0 8px 22px rgba(124,92,255,.3);display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.pri:disabled{opacity:.5;cursor:wait}.pri:hover:not(:disabled){filter:brightness(1.1)}
+.gh{background:var(--s3);padding:9px 14px;border-radius:10px;color:var(--ink);display:inline-flex;gap:7px;align-items:center;font-size:13px;text-decoration:none}.gh:hover{background:var(--acc);color:#fff}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--s1);color:var(--mut);font-size:13px}
+.seg button.on{border-color:var(--acc);color:var(--ink);background:rgba(124,92,255,.14)}
+details summary{cursor:pointer;color:var(--mut);font-size:13px}
+.outbox{min-height:260px;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.stage{min-height:300px;border:1px dashed var(--line);border-radius:16px;display:grid;place-items:center;overflow:hidden;color:var(--mut);text-align:center;padding:10px}
+.stage img,.stage video{max-width:100%;max-height:70vh;border-radius:12px}
+.shim{width:100%;height:100%;min-height:300px;display:grid;place-items:center;background:linear-gradient(110deg,transparent 30%,rgba(124,92,255,.18),transparent 70%) var(--s1);background-size:250% 100%;animation:sh 1.6s linear infinite;border-radius:12px}
+@keyframes sh{to{background-position:-150% 0}}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:6px}
+.gal img,.gal video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:pointer}
+.call{border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.07);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--ink)}
+.call code{background:var(--s3);padding:1px 6px;border-radius:6px}
+.res{display:grid;gap:10px;max-width:900px;margin:14px auto 0}
+.rc{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--s2)}
+.rc a{color:var(--acc2);font-weight:600;text-decoration:none}.rc small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.post{padding:14px 0;border-bottom:1px solid var(--line)}.post b{margin-right:8px}.post time{color:var(--mut);font-size:12px}.post p{margin:6px 0;white-space:pre-wrap}
+#toast{position:fixed;right:18px;bottom:18px;display:grid;gap:8px;z-index:99}
+.t{background:var(--s3);border:1px solid var(--line);padding:11px 16px;border-radius:12px;box-shadow:var(--shadow);max-width:380px;animation:up .2s}.t.err{border-color:var(--bad)}.t.ok{border-color:var(--ok)}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.login{position:fixed;inset:0;z-index:80;background:var(--bg);display:grid;place-items:center;padding:20px}
+.lc{max-width:400px;text-align:center;background:var(--s2);border:1px solid var(--line);padding:34px;border-radius:24px;box-shadow:var(--shadow)}
+.lc .logo{margin:0 auto 16px;width:54px;height:54px;border-radius:16px}.lc h2{margin:0 0 6px}.lc p{color:var(--mut)}
+.lc a{display:inline-flex;margin-top:14px;text-decoration:none}
+.scrim{display:none}
+@media(max-width:860px){.shell{grid-template-columns:1fr}aside{position:fixed;inset:0 auto 0 0;width:300px;transform:translateX(-102%);transition:.2s}aside.open{transform:none;box-shadow:var(--shadow)}.scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20}#menu{display:grid}.split,.two{grid-template-columns:1fr}.sugs{grid-template-columns:1fr}.chips{display:none}.bar{padding:10px 14px}.composer{padding:8px 12px 14px}.scroll{padding:16px 14px}}
+</style></head><body>
+<div id="login" class="login hide"><div class="lc"><div class="logo" id="lgLogin"></div><h2 data-i="lg_t"></h2><p data-i="lg_s"></p><a class="pri" href="/auth/google" data-i="lg_b"></a></div></div>
+<div class="shell">
+<div id="scrim" class="scrim"></div>
+<aside id="side">
+ <div class="brand"><div class="logo" id="lg"></div>ORIC<span>.AI</span></div>
+ <button id="newChat" class="newc" type="button"></button>
+ <nav id="nav"></nav>
+ <div class="hh" data-i="hist"></div><div id="convs" class="convs"></div>
+ <div class="user"><div class="av" id="uav"></div><div><b id="uname">—</b><small id="umail"></small></div><button class="ic" id="out" type="button" title="Logout"></button></div>
+</aside>
+<div class="main">
+ <header class="bar"><button id="menu" class="ic" type="button"></button><h1 id="ttl"></h1>
+  <div class="chips"><span class="chip" id="cLlm"><i></i><b data-i="c_llm"></b></span><span class="chip" id="cGpu"><i></i><b data-i="c_gpu"></b></span></div>
+  <select id="lang" aria-label="Language"><option value="0">O‘zbekcha</option><option value="1">English</option><option value="2">Русский</option></select><button id="theme" class="ic" type="button"></button></header>
+
+ <section id="v-chat" class="view on"><div class="scroll" id="scr"><div class="col">
+  <div id="empty" class="hero"><h2 id="hello"></h2><p data-i="hero_s"></p><div class="sugs" id="sugs"></div><div id="llmSetup" class="call hide" style="margin-top:18px;text-align:left"></div></div>
+  <div id="msgs"></div></div></div>
+  <div class="composer"><div class="box"><textarea id="q" rows="1" data-p="ph_msg"></textarea><button id="sendBtn" class="send" type="button"></button></div><div class="hint" data-i="hint"></div></div></section>
+
+ <section id="v-tr" class="view"><div class="pad"><div class="two">
+  <div class="card"><div class="row"><select id="trFrom"></select></div><textarea id="trIn" class="f tall" data-p="tr_ph" maxlength="10000"></textarea><small id="trCnt" style="color:var(--mut)">0 / 10000</small></div>
+  <div class="card"><div class="row"><select id="trTo"></select><button id="trSwap" class="ic" type="button"></button></div><div id="trOut" class="outbox"></div><div class="row"><button id="trGo" class="pri" type="button"></button><button id="trCp" class="gh" type="button"></button></div></div></div></div></section>
+
+ <section id="v-wr" class="view"><div class="pad"><div class="split">
+  <div class="card"><label data-i="w_type"></label><select id="wType"><option value="article" data-i="w_art"></option><option value="email" data-i="w_mail"></option><option value="social media post" data-i="w_post"></option><option value="short story" data-i="w_story"></option><option value="product description" data-i="w_prod"></option><option value="speech" data-i="w_sp"></option><option value="business plan summary" data-i="w_biz"></option></select>
+   <label data-i="w_tone"></label><select id="wTone"><option value="professional" data-i="n_pro"></option><option value="friendly" data-i="n_fr"></option><option value="persuasive" data-i="n_pe"></option><option value="humorous" data-i="n_fu"></option><option value="formal" data-i="n_fo"></option></select>
+   <label data-i="w_len"></label><div class="seg" id="wLen"><button type="button" data-v="short" data-i="l_s"></button><button type="button" data-v="medium" class="on" data-i="l_m"></button><button type="button" data-v="long" data-i="l_l"></button></div>
+   <label data-i="w_brief"></label><textarea id="wBrief" class="f" data-p="w_ph"></textarea><button id="wGo" class="pri" type="button"></button></div>
+  <div class="card"><div id="wOut" class="outbox body"></div><div class="row"><button id="wCp" class="gh" type="button"></button><button id="wDl" class="gh" type="button"></button></div></div></div></div></section>
+
+ <section id="v-img" class="view"><div class="pad" id="padImg"></div></section>
+ <section id="v-vid" class="view"><div class="pad" id="padVid"></div></section>
+
+ <section id="v-web" class="view"><div class="pad"><div class="col"><div class="row"><input id="wq" class="f" data-p="s_ph"><button id="wGo2" class="pri" type="button"></button></div>
+  <div id="sAns" class="card body hide" style="margin-top:14px"></div><div id="sRes" class="res"></div></div></div></section>
+
+ <section id="v-com" class="view"><div class="pad"><div class="col"><div class="card"><textarea id="pBody" class="f" data-p="c_ph" maxlength="3000"></textarea><div class="row"><button id="pGo" class="pri" type="button"></button></div></div><div id="posts"></div></div></div></section>
+ <section id="v-adm" class="view"><div class="pad"><div class="col"><div id="reps"></div></div></div></section>
+</div></div>
+<div id="toast"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const P={chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',tr:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',wr:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',vid:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>',web:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',com:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/>',adm:'<path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5z"/>',plus:'<path d="M12 5v14M5 12h14"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',dl:'<path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/>',swap:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',spark:'<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>'};
+const ic=(n,s=18,f)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f\vert{}\vert{}'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
+const D={
+chat:['AI suhbat','AI chat','ИИ-чат'],tr:['Tarjimon','Translator','Переводчик'],wr:['Yozish studiyasi','Writing studio','Студия текста'],img:['Rasm yaratish','Image studio','Студия изображений'],vid:['Video yaratish','Video studio','Студия видео'],web:['Internet qidiruv','Web search','Поиск'],com:['Hamjamiyat','Community','Сообщество'],adm:['Moderator','Moderator','Модератор'],
+new:['Yangi suhbat','New chat','Новый чат'],hist:['Suhbatlar tarixi','Chat history','История'],c_llm:['AI model','AI model','ИИ-модель'],c_gpu:['Rasm/Video GPU','Image/Video GPU','GPU для медиа'],
+hello:['Salom{n}! Bugun nima qilamiz?','Hello{n}! What shall we build today?','Привет{n}! Чем займёмся?'],hero_s:['Savol bering, kod yozing, matn tuzing yoki g‘oyalaringizni tahlil qiling. Hammasi ochiq modellar asosida.','Ask questions, write code, draft text or analyze ideas. Powered by open models.','Задавайте вопросы, пишите код и тексты. Работает на открытых моделях.'],
+ph_msg:['Xabaringizni yozing...','Type your message...','Введите сообщение...'],hint:['Enter — yuborish · Shift+Enter — yangi qator','Enter to send · Shift+Enter for new line','Enter — отправить · Shift+Enter — новая строка'],
+s1:['Kod yozing','Write code','Напиши код'],s1p:['Python’da fayllarni nomi bo‘yicha tartiblaydigan skript yozing','Write a Python script that sorts files by name','Напиши скрипт на Python, сортирующий файлы по имени'],
+s2:['G‘oyalar bering','Brainstorm ideas','Идеи'],s2p:['Toshkentda ochish mumkin bo‘lgan 5 ta kichik biznes g‘oyasini bering','Give me 5 small business ideas I could start','Предложи 5 идей небольшого бизнеса'],
+s3:['Tushuntiring','Explain a topic','Объясни тему'],s3p:['Sun’iy intellekt qanday ishlashini oddiy tilda tushuntiring','Explain how AI works in simple terms','Объясни простыми словами, как работает ИИ'],
+s4:['Matn tuzing','Draft a text','Составь текст'],s4p:['Ish uchun rasmiy motivatsion xat yozing','Write a professional cover letter','Напиши официальное мотивационное письмо'],
+send:['Yuborish','Send','Отправить'],copy:['Nusxa','Copy','Копировать'],copied:['Nusxalandi','Copied','Скопировано'],del:['O‘chirish','Delete','Удалить'],
+tr_ph:['Tarjima qilinadigan matnni kiriting...','Enter text to translate...','Введите текст для перевода...'],auto:['Tilni aniqlash','Detect language','Определить язык'],trans:['Tarjima qilish','Translate','Перевести'],
+w_type:['Matn turi','Text type','Тип текста'],w_art:['Maqola','Article','Статья'],w_mail:['Email','Email','Письмо'],w_post:['Ijtimoiy tarmoq posti','Social media post','Пост'],w_story:['Hikoya','Short story','Рассказ'],w_prod:['Mahsulot tavsifi','Product description','Описание товара'],w_sp:['Nutq','Speech','Речь'],w_biz:['Biznes reja xulosasi','Business plan summary','Резюме бизнес-плана'],
+w_tone:['Uslub','Tone','Тон'],n_pro:['Professional','Professional','Деловой'],n_fr:['Do‘stona','Friendly','Дружелюбный'],n_pe:['Ishontiruvchi','Persuasive','Убедительный'],n_fu:['Hazil','Humorous','Юмористический'],n_fo:['Rasmiy','Formal','Официальный'],
+w_len:['Hajm','Length','Объём'],l_s:['Qisqa','Short','Короткий'],l_m:['O‘rta','Medium','Средний'],l_l:['Batafsil','Long','Подробный'],w_brief:['Mavzu va tafsilotlar','Topic and details','Тема и детали'],w_ph:['Nima haqida yozay? Auditoriya, maqsad va muhim faktlarni yozing...','What should I write? Audience, goal and key facts...','О чём писать? Аудитория, цель, факты...'],write:['Yozish','Write','Написать'],dltxt:['.txt yuklash','Download .txt','Скачать .txt'],
+i_ph:['Nimani yaratmoqchisiz? Ob’ekt, uslub, yorug‘lik, kompozitsiyani tasvirlang...','Describe what to create: subject, style, lighting, composition...','Опишите: объект, стиль, свет, композицию...'],v_ph:['Sahna va harakatni tasvirlang: kamera, qahramon, muhit...','Describe the scene and motion: camera, subject, setting...','Опишите сцену и движение: камера, объект, место...'],
+neg:['Istalmagan elementlar','Negative prompt','Исключить'],ratio:['Format','Aspect ratio','Формат'],r_sq:['Kvadrat','Square','Квадрат'],r_w:['Keng','Wide','Широкий'],r_t:['Tik','Tall','Вертикаль'],gen:['Yaratish','Generate','Создать'],gal:['Natijalar','Results','Результаты'],dl:['Yuklab olish','Download','Скачать'],
+making:['Yaratilmoqda','Generating','Создаётся'],empty_img:['Natija shu yerda ko‘rinadi','Your result appears here','Результат появится здесь'],
+s_ph:['Internetdan qidiring...','Search the web...','Поиск в интернете...'],search:['Qidirish','Search','Искать'],ai_sum:['AI xulosa','AI summary','ИИ-сводка'],
+c_ph:['Hamjamiyat bilan fikr ulashing...','Share with the community...','Поделитесь с сообществом...'],post:['Joylash','Post','Опубликовать'],report:['Shikoyat','Report','Пожаловаться'],reason:['Shikoyat sababi:','Report reason:','Причина жалобы:'],sent:['Yuborildi','Sent','Отправлено'],hide:['Yashirish','Hide','Скрыть'],resolve:['Yopish','Resolve','Закрыть'],none:['Hozircha bo‘sh','Nothing here yet','Пока пусто'],
+lg_t:['ORIC.AI ga xush kelibsiz','Welcome to ORIC.AI','Добро пожаловать в ORIC.AI'],lg_s:['Davom etish uchun Google akkauntingiz bilan kiring.','Sign in with your Google account to continue.','Войдите через Google, чтобы продолжить.'],lg_b:['Google bilan kirish','Sign in with Google','Войти через Google'],
+llm_off:['AI model ulanmagan. Render Environment sozlamalarida <code>LLM_BASE_URL</code>, <code>LLM_MODEL</code> va <code>LLM_API_KEY</code> ni tekshiring.','AI model is offline. Check <code>LLM_BASE_URL</code>, <code>LLM_MODEL</code> and <code>LLM_API_KEY</code> in Environment.','Модель недоступна. Проверьте <code>LLM_BASE_URL</code>, <code>LLM_MODEL</code> и <code>LLM_API_KEY</code>.'],
+llm_miss:['Model topilmadi: <code>{m}</code>. <code>LLM_MODEL</code> nomini tekshiring.','Model not found: <code>{m}</code>. Check <code>LLM_MODEL</code>.','Модель не найдена: <code>{m}</code>. Проверьте <code>LLM_MODEL</code>.'],
+gpu_off:['ComfyUI ulanmagan. <code>COMFYUI_URL</code> sozlamasini tekshiring.','ComfyUI is not connected. Check <code>COMFYUI_URL</code>.','ComfyUI не подключён. Проверьте <code>COMFYUI_URL</code>.'],
+wf_off:['Video workflow topilmadi: <code>workflows/video_workflow.json</code>.','Video workflow missing: <code>workflows/video_workflow.json</code>.','Нет video workflow: <code>workflows/video_workflow.json</code>.'],
+nofile:['Sahifa fayl sifatida ochilgan. Server orqali oching.','Opened as a file. Open through the server.','Страница открыта как файл. Откройте через сервер.']};
+let L=0;try{L=+localStorage.getItem('oric-l')||0}catch(_){}
+const t=(k,v)=>{let s=(D[k]||[k])[L]||k;if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s};
+const LC=()=>['uz','en','ru'][L];
+const LANGS=[['Uzbek','O‘zbekcha'],['English','English'],['Russian','Русский'],['Turkish','Türkçe'],['German','Deutsch'],['French','Français'],['Spanish','Español'],['Arabic','العربية'],['Chinese','中文'],['Japanese','日本語'],['Korean','한국어'],['Kazakh','Қазақша'],['Tajik','Тоҷикӣ'],['Persian','فارسی'],['Hindi','हिन्दी']];
+let me=null,ST={},conv=null,busy=false,ctrl=null,cur='chat';
+const NAV=['chat','tr','wr','img','vid','web','com'];
+function toast(m,c){const e=document.createElement('div');e.className='t '+(c||'');e.textContent=m;$('#toast').append(e);setTimeout(()=>e.remove(),c==='err'?7000:2800)}
+async function api(u,o={}){const r=await fetch(u,{credentials:'same-origin',...o});let d=null;try{d=await r.json()}catch(_){}
+ if(!r.ok){const det=d&&(Array.isArray(d.detail)?d.detail.map(x=>x.msg).join('; '):d.detail);const e=new Error(det||('HTTP '+r.status));e.status=r.status;throw e}return d}
+const post=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+async function sse(url,body,on,signal){
+ const r=await fetch(url,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
+ if(!r.ok){let d=null;try{d=await r.json()}catch(_){}const det=d&&(Array.isArray(d.detail)?d.detail.map(x=>x.msg).join('; '):d.detail);const e=new Error(det||('HTTP '+r.status));e.status=r.status;throw e}
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+ for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+  while((i=buf.indexOf('\n\n'))>=0){const c=buf.slice(0,i);buf=buf.slice(i+2);
+   for(const line of c.split('\n')){if(line.startsWith('data:')){try{on(JSON.parse(line.slice(5).trim()))}catch(_){}}}}}}
+/* markdown */
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const safeUrl=u=>{try{const p=new URL(u,location.origin);return (p.protocol==='https:'||p.protocol==='http:'||p.pathname.startsWith('/'))?u:'#'}catch(_){return '#'}};
+const inl=s=>esc(s).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+const cl=l=>l?'</'+l+'>':'';
+function md(x){let h='';String(x??'').split('```').forEach((p,i)=>{
+ if(i%2){const m=p.match(/^([\w+#-]*)\n?([\s\S]*)$/);h+='<div class="code"><div class="ch"><span>'+esc(m[1]||'code')+'</span><button class="cp" type="button">'+t('copy')+'</button></div><pre><code>'+esc(m[2].replace(/\n$/,''))+'</code></pre></div>'}
+ else{let l=null;p.split('\n').forEach(s=>{let m;
+  if(m=s.match(/^\s*[-*•] (.+)/)){if(l!=='ul'){h+=cl(l)+'<ul>';l='ul'}h+='<li>'+inl(m[1])+'</li>'}
+  else if(m=s.match(/^\s*\d+[.)] (.+)/)){if(l!=='ol'){h+=cl(l)+'<ol>';l='ol'}h+='<li>'+inl(m[1])+'</li>'}
+  else{h+=cl(l);l=null;if(m=s.match(/^#{1,4} (.+)/))h+='<h4>'+inl(m[1])+'</h4>';else if(s.trim())h+='<p>'+inl(s)+'</p>'}});h+=cl(l)}});return h}
+function copyText(s){try{navigator.clipboard.writeText(s)}catch(_){const a=document.createElement('textarea');a.value=s;document.body.append(a);a.select();document.execCommand('copy');a.remove()}}
+document.addEventListener('click',e=>{const b=e.target.closest('.cp');if(b){const wrap=b.closest('.code')||b.closest('.m');const el=wrap&&$('code, .body',wrap);if(el){copyText(el.innerText||el.textContent);b.textContent=t('copied');setTimeout(()=>b.textContent=t('copy'),1200)}}});
+/* shell */
+function applyLang(){document.documentElement.lang=LC();$('#lang').value=L;
+ $$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$$('[data-p]').forEach(e=>e.placeholder=t(e.dataset.p));
+ $('#newChat').innerHTML=ic('plus')+t('new');$('#sendBtn').title=t('send');$('#trGo').textContent=t('trans');$('#trCp').innerHTML=ic('copy',15)+t('copy');
+ $('#wGo').innerHTML=ic('spark',16)+t('write');$('#wCp').innerHTML=ic('copy',15)+t('copy');$('#wDl').innerHTML=ic('dl',15)+t('dltxt');$('#wGo2').textContent=t('search');$('#pGo').textContent=t('post');
+ $('#nav').innerHTML=NAV.concat(me&&me.is_admin?['adm']:[]).map(k=>`<button type="button" data-v="${k}" class="${k===cur?'on':''}">${ic(k)}<span>${t(k)}</span></button>`).join('');
+ $$('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+ $('#sugs').innerHTML=[1,2,3,4].map(i=>`<button class="sug" type="button" data-p="${esc(t('s'+i+'p'))}"><b>${t('s'+i)}</b><small>${esc(t('s'+i+'p'))}</small></button>`).join('');
+ $$('.sug').forEach(b=>b.onclick=()=>sendChat(b.dataset.p));
+ $('#hello').innerHTML=t('hello',{n:me&&me.name?', <span>'+esc(me.name.split(' ')[0])+'</span>':''});
+ const fill=(sel,auto,def)=>{const v=sel.value;sel.innerHTML=(auto?`<option value="">${t('auto')}</option>`:'')+LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');sel.value=v||def};
+ fill($('#trFrom'),true,'');fill($('#trTo'),false,['English','English','Uzbek'][L]);
+ $('#ttl').textContent=t(cur);$('#menu').innerHTML=ic('menu');$('#theme').innerHTML=ic('moon');$('#out').innerHTML=ic('out',16);$('#lg').innerHTML=ic('spark',18,'#fff');$('#lgLogin').innerHTML=ic('spark',26,'#fff');
+ buildMedia('img');buildMedia('vid');setChips()}
+function go(v){cur=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#ttl').textContent=t(v);closeMenu();
+ if(v==='com')loadPosts();if(v==='adm')loadReports()}
+const openMenu=()=>{$('#side').classList.add('open');$('#scrim').classList.add('open')},closeMenu=()=>{$('#side').classList.remove('open');$('#scrim').classList.remove('open')};
+$('#menu').onclick=openMenu;$('#scrim').onclick=closeMenu;
+$('#lang').onchange=e=>{L=+e.target.value;try{localStorage.setItem('oric-l',L)}catch(_){}applyLang();loadConvs()};
+$('#theme').onclick=()=>{const r=document.documentElement;const n=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=n;try{localStorage.setItem('oric-t',n)}catch(_){}};
+try{const th=localStorage.getItem('oric-t');if(th)document.documentElement.dataset.theme=th}catch(_){}
+$('#out').onclick=async()=>{try{await api('/auth/logout',{method:'POST'})}catch(_){}location.reload()};
+function setChips(){const a=$('#cLlm'),b=$('#cGpu');const llmOk=!!(ST.llm&&ST.model_ready!==false);a.classList.toggle('ok',llmOk);b.classList.toggle('ok',!!ST.comfy);
+ a.title=ST.model||'';const s=$('#llmSetup');
+ if(ST.llm===undefined){s.classList.add('hide')}
+ else if(!ST.llm){s.innerHTML=t('llm_off',{m:esc(ST.model||'qwen2.5:7b')});s.classList.remove('hide')}
+ else if(ST.model_ready===false){s.innerHTML=t('llm_miss',{m:esc(ST.model||'qwen2.5:7b')});s.classList.remove('hide')}
+ else{s.classList.add('hide')}}
+
+/* media studios */
+function buildMedia(kind){
+ const root=$(kind==='img'?'#padImg':'#padVid');
+ if(!root)return;
+ const isImg=kind==='img';
+ const prevPrompt=$('#'+kind+'Prompt')?.value||'';
+ const prevNeg=$('#'+kind+'Neg')?.value||'';
+ const prevRatio=$('#'+kind+'Ratio button.on')?.dataset.v||'1:1';
+ root.innerHTML=`<div class="split">
+  <div class="card">
+   <label>${t(isImg?'i_ph':'v_ph')}</label>
+   <textarea id="${kind}Prompt" class="f" placeholder="${esc(t(isImg?'i_ph':'v_ph'))}">${esc(prevPrompt)}</textarea>
+   <details><summary>${t('neg')}</summary><input id="${kind}Neg" class="f" style="margin-top:8px" value="${esc(prevNeg)}" placeholder="blurry, lowres, watermark"></details>
+   <label>${t('ratio')}</label>
+   <div class="seg" id="${kind}Ratio">
+    <button type="button" data-v="1:1" class="${prevRatio==='1:1'?'on':''}">${t('r_sq')}</button>
+    <button type="button" data-v="16:9" class="${prevRatio==='16:9'?'on':''}">${t('r_w')}</button>
+    <button type="button" data-v="9:16" class="${prevRatio==='9:16'?'on':''}">${t('r_t')}</button>
+   </div>
+   <button id="${kind}Go" class="pri" type="button">${ic('spark',16)}${t('gen')}</button>
+   <div id="${kind}Note" class="call hide"></div>
+  </div>
+  <div class="card">
+   <div id="${kind}Stage" class="stage">${t('empty_img')}</div>
+   <div class="row"><a id="${kind}Dl" class="gh hide" download>${ic('dl',15)}${t('dl')}</a></div>
+   <label>${t('gal')}</label>
+   <div id="${kind}Gal" class="gal"></div>
+  </div>
+ </div>`;
+ $$('#'+kind+'Ratio button').forEach(b=>b.onclick=()=>{$$('#'+kind+'Ratio button').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+ $('#'+kind+'Go').onclick=()=>runMedia(kind);
+ const note=$('#'+kind+'Note');
+ if(ST.comfy===false){note.innerHTML=t('gpu_off');note.classList.remove('hide')}
+ else if(!isImg&&ST.video_workflow===false){note.innerHTML=t('wf_off');note.classList.remove('hide')}
+ else{note.classList.add('hide')}
+}
+async function runMedia(kind){
+ const isImg=kind==='img';
+ const prompt=$('#'+kind+'Prompt').value.trim();
+ if(!prompt)return;
+ const neg=$('#'+kind+'Neg')?.value.trim()||'';
+ const ratio=$('#'+kind+'Ratio button.on')?.dataset.v||'1:1';
+ const btn=$('#'+kind+'Go'),stage=$('#'+kind+'Stage'),dl=$('#'+kind+'Dl');
+ btn.disabled=true;dl.classList.add('hide');
+ stage.innerHTML=`<div class="shim">${t('making')}...</div>`;
+ try{
+  const res=await post(isImg?'/api/image':'/api/video',{prompt,negative_prompt:neg,aspect_ratio:ratio});
+  const rawUrl=res.url||res.image_url||res.video_url;
+  if(!rawUrl)throw new Error('URL qaytmadi');
+  const url=safeUrl(rawUrl);
+  stage.innerHTML=isImg?`<img src="${esc(url)}" alt="">`:`<video src="${esc(url)}" controls autoplay loop></video>`;
+  dl.href=url;dl.classList.remove('hide');
+  const gal=$('#'+kind+'Gal');
+  const item=document.createElement('div');
+  item.innerHTML=isImg?`<img src="${esc(url)}" alt="">`:`<video src="${esc(url)}" muted></video>`;
+  item.onclick=()=>{stage.innerHTML=isImg?`<img src="${esc(url)}" alt="">`:`<video src="${esc(url)}" controls autoplay loop></video>`;dl.href=url;dl.classList.remove('hide')};
+  gal.prepend(item);
+ }catch(e){stage.innerHTML=`<div class="err">${esc(e.message)}</div>`;toast(e.message,'err')}
+ finally{btn.disabled=false}
+}
+
+/* chat */
+const q=$('#q'),sendBtn=$('#sendBtn');
+q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(q.scrollHeight,200)+'px'});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();busy?ctrl?.abort():sendChat()}});
+sendBtn.onclick=()=>busy?ctrl?.abort():sendChat();
+function setBusy(v){busy=v;sendBtn.classList.toggle('stop',v);sendBtn.innerHTML=ic(v?'stop':'up',18)}
+function addMsg(role,text,typing){
+ $('#empty').classList.add('hide');
+ const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a')+(typing?' typing':'');
+ if(role==='user')d.innerHTML=`<div class="body">${esc(text)}</div>`;
+ else d.innerHTML=`<div class="bot">${ic('spark',16,'#fff')}</div><div class="body">${md(text||'')}</div>`;
+ $('#msgs').append(d);$('#scr').scrollTop=$('#scr').scrollHeight;return d
+}
+async function sendChat(override){
+ const text=(override??q.value).trim();
+ if(!text||busy)return;
+ if(!override){q.value='';q.style.height='auto'}
+ addMsg('user',text);
+ const ai=addMsg('assistant','',true),body=$('.body',ai);
+ ctrl=new AbortController();setBusy(true);let acc='';
+ try{
+  await sse('/api/chat/stream',{message:text,conversation_id:conv,lang:LC()},ev=>{
+   if(ev.conversation_id&&!conv){conv=ev.conversation_id;loadConvs()}
+   if(ev.delta){acc+=ev.delta;body.innerHTML=md(acc);$('#scr').scrollTop=$('#scr').scrollHeight}
+   if(ev.error){body.innerHTML=`<div class="err">${esc(ev.error)}</div>`}
+  },ctrl.signal);
+  const acts=document.createElement('div');acts.className='acts';
+  acts.innerHTML=`<button type="button" class="cp">${ic('copy',13)}${t('copy')}</button>`;
+  ai.append(acts);
+ }catch(e){
+  if(e.name!=='AbortError')body.innerHTML=`<div class="err">${esc(e.message)}</div>`;
+ }finally{ai.classList.remove('typing');setBusy(false);ctrl=null}
+}
+$('#newChat').onclick=()=>{conv=null;$('#msgs').innerHTML='';$('#empty').classList.remove('hide');go('chat');loadConvs()};
+async function loadConvs(){
+ try{const list=await api('/api/conversations');
+  $('#convs').innerHTML=(list||[]).map(c=>`<div class="ci ${c.id===conv?'on':''}" data-id="${c.id}"><span>${esc(c.title||'Suhbat')}</span><button type="button" title="${t('del')}">${ic('trash',14)}</button></div>`).join('');
+  $$('#convs .ci').forEach(el=>{
+   el.onclick=()=>openConv(+el.dataset.id);
+   $('button',el).onclick=async ev=>{ev.stopPropagation();await api('/api/conversations/'+el.dataset.id,{method:'DELETE'});if(conv===+el.dataset.id){conv=null;$('#msgs').innerHTML='';$('#empty').classList.remove('hide')}loadConvs()}
+  });
+ }catch(_){}
+}
+async function openConv(id){
+ conv=id;go('chat');$('#msgs').innerHTML='';$('#empty').classList.add('hide');loadConvs();
+ try{const msgs=await api('/api/conversations/'+id);
+  (msgs||[]).forEach(m=>{const el=addMsg(m.role,m.content);if(m.role==='assistant'){const a=document.createElement('div');a.className='acts';a.innerHTML=`<button type="button" class="cp">${ic('copy',13)}${t('copy')}</button>`;el.append(a)}});
+ }catch(e){toast(e.message,'err')}
+}
+
+/* translate */
+$('#trIn').oninput=()=>$('#trCnt').textContent=$('#trIn').value.length+' / 10000';
+$('#trSwap').onclick=()=>{const a=$('#trFrom'),b=$('#trTo');if(!a.value)return;const x=a.value;a.value=b.value;b.value=x};
+$('#trGo').onclick=async()=>{const text=$('#trIn').value.trim();if(!text)return;
+ const btn=$('#trGo');btn.disabled=true;
+ try{const r=await post('/api/translate',{text,source:$('#trFrom').value||null,target:$('#trTo').value});$('#trOut').textContent=r.translated||r.text||''}catch(e){toast(e.message,'err')}finally{btn.disabled=false}};
+$('#trCp').onclick=()=>copyText($('#trOut').textContent);
+
+/* writing */
+$$('#wLen button').forEach(b=>b.onclick=()=>{$$('#wLen button').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+$('#wGo').onclick=async()=>{const brief=$('#wBrief').value.trim();if(!brief)return;
+ const btn=$('#wGo');btn.disabled=true;
+ try{const r=await post('/api/write',{type:$('#wType').value,tone:$('#wTone').value,length:$('#wLen button.on')?.dataset.v||'medium',brief,lang:LC()});
+  $('#wOut').innerHTML=md(r.text||'')
+ }catch(e){toast(e.message,'err')}finally{btn.disabled=false}};
+$('#wCp').onclick=()=>copyText($('#wOut').innerText);
+$('#wDl').onclick=()=>{const b=new Blob([$('#wOut').innerText],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='oric-text.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+/* web search */
+$('#wGo2').onclick=async()=>{const query=$('#wq').value.trim();if(!query)return;
+ const btn=$('#wGo2');btn.disabled=true;
+ try{const r=await post('/api/search',{query,lang:LC()});
+  if(r.summary){$('#sAns').innerHTML=`<h4>${t('ai_sum')}</h4>`+md(r.summary);$('#sAns').classList.remove('hide')}else $('#sAns').classList.add('hide');
+  $('#sRes').innerHTML=(r.results||[]).map(x=>`<div class="rc"><a href="${esc(safeUrl(x.url||'#'))}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a><small>${esc(x.url||'')}</small><p style="margin:6px 0 0">${esc(x.snippet||'')}</p></div>`).join('')||`<p style="color:var(--mut)">${t('none')}</p>`
+ }catch(e){toast(e.message,'err')}finally{btn.disabled=false}};
+
+/* community & admin */
+async function loadPosts(){try{const list=await api('/api/posts');
+ $('#posts').innerHTML=(list||[]).map(p=>`<div class="post"><b>${esc(p.author||'User')}</b><time>${esc(p.created_at||'')}</time><p>${esc(p.body)}</p><button class="gh" data-id="${p.id}" type="button">${t('report')}</button></div>`).join('')||`<p style="color:var(--mut)">${t('none')}</p>`;
+ $$('#posts button').forEach(b=>b.onclick=async()=>{const reason=prompt(t('reason'));if(!reason)return;await post('/api/reports',{post_id:+b.dataset.id,reason});toast(t('sent'),'ok')});
+ }catch(e){toast(e.message,'err')}}
+$('#pGo').onclick=async()=>{const body=$('#pBody').value.trim();if(!body)return;const btn=$('#pGo');btn.disabled=true;
+ try{await post('/api/posts',{body});$('#pBody').value='';loadPosts()}catch(e){toast(e.message,'err')}finally{btn.disabled=false}};
+async function loadReports(){try{const list=await api('/api/admin/reports');
+ $('#reps').innerHTML=(list||[]).map(r=>`<div class="card" style="margin-bottom:12px"><b>Post #${r.post_id}</b><p style="margin:0">${esc(r.reason)}</p><div class="row"><button class="gh" data-act="hide" data-id="${r.post_id}">${t('hide')}</button><button class="gh" data-act="resolve" data-id="${r.id}">${t('resolve')}</button></div></div>`).join('')||`<p style="color:var(--mut)">${t('none')}</p>`;
+ $$('#reps button').forEach(b=>b.onclick=async()=>{await post('/api/admin/reports/action',{id:+b.dataset.id,action:b.dataset.act});loadReports()});
+ }catch(e){toast(e.message,'err')}}
+
+/* boot */
+(async function boot(){
+ if(location.protocol==='file:'){toast(t('nofile'),'err')}
+ try{ST=await api('/api/status')}catch(_){}
+ try{me=await api('/api/me');$('#uname').textContent=me.name||'User';$('#umail').textContent=me.email||'';if(me.avatar)$('#uav').style.backgroundImage=`url(${safeUrl(me.avatar)})`;else $('#uav').textContent=(me.name||'U')[0].toUpperCase()}
+ catch(e){if(e.status===401)$('#login').classList.remove('hide')}
+ applyLang();loadConvs();
+})();
+</script></body></html>
