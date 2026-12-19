@@ -746,6 +746,7 @@ async def stripe_webhook(request: Request, db: Session = Depends(db_session)):
             u = db.get(User, pay.user_id)
             if u:
                 u.plan = pay.plan
-                u.credits = allowance(u.plan)
-            db.commit()
-    return {"received": True}
+                u.credits = allowance(pay.plan)
+                u.credit_date = datetime.now(TZ).date()
+        db.commit()
+    return {"ok": True}
