@@ -1,4 +1,5 @@
-import os, re, json, uuid, random, asyncio
+import os, re, json, uuid, random, asyncio, time
+from collections import defaultdict, deque
 from datetime import datetime, date, timezone, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -9,7 +10,7 @@ from fastapi import FastAPI, Request, HTTPException, Depends, Form
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, String, Integer, DateTime, Date, ForeignKey, Text, Boolean, select, desc
+from sqlalchemy import create_engine, String, Integer, DateTime, Date, ForeignKey, Text, Boolean, select, desc, delete, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, Session
 from starlette.middleware.sessions import SessionMiddleware
 from authlib.integrations.starlette_client import OAuth
@@ -21,36 +22,33 @@ except ImportError:
     pass
 
 APP_NAME = "ORIC.AI"
-APP_VERSION = "0.8.1"
+APP_VERSION = "0.9.0"
 
 try:
     TZ = ZoneInfo("Asia/Tashkent")
-except Exception:
+except Exception:  # tzdata yo'q bo'lsa: Toshkent UTC+5
     TZ = timezone(timedelta(hours=5))
 
 ROOT = Path(__file__).resolve().parent
-UPLOAD_DIR = ROOT / "uploads"
-UPLOAD_DIR.mkdir(exist_ok=True)
+(ROOT / "uploads").mkdir(exist_ok=True)
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./oric.db")
 if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 
 if DATABASE_URL.startswith("sqlite"):
-    engine = create_engine(
-        DATABASE_URL,
-        connect_args={"check_same_thread": False},
-        pool_pre_ping=True,
-    )
+    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False}, pool_pre_ping=True)
 else:
     engine = create_engine(
         DATABASE_URL,
         pool_pre_ping=True,
-        pool_size=int(os.getenv("DB_POOL_SIZE", "10")),
-        max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "20")),
+        pool_size=int(os.getenv("DB_POOL_SIZE", "5")),
+        max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "10")),
         pool_timeout=30,
         pool_recycle=1800,
     )
@@ -71,14 +69,7 @@ class User(Base):
     credits: Mapped[int] = mapped_column(Integer, default=50)
     credit_date: Mapped[date] = mapped_column(Date, default=lambda: datetime.now(TZ).date())
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
-
-class ChatMessage(Base):
-    __tablename__ = "chat_messages"
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    role: Mapped[str] = mapped_column(String(20))
-    content: Mapped[str] = mapped_column(Text)
+    stripe_customer_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
 class CommunityPost(Base):
@@ -126,6 +117,18 @@ class Msg(Base):
 
 Base.metadata.create_all(engine)
 
+def _migrate():
+    """Eski bazaga yangi ustunni qo'shadi (Alembic o'rniga yengil yechim)."""
+    try:
+        cols = {c["name"] for c in inspect(engine).get_columns("users")}
+        if "stripe_customer_id" not in cols:
+            with engine.begin() as c:
+                c.execute(text("ALTER TABLE users ADD COLUMN stripe_customer_id VARCHAR(255)"))
+    except Exception:
+        pass
+
+_migrate()
+
 def db_session():
     db = SessionLocal()
     try:
@@ -153,7 +156,6 @@ app.add_middleware(
 static_dir = ROOT / "static"
 static_dir.mkdir(exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
-app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 
 oauth = OAuth()
 if os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET"):
@@ -178,14 +180,7 @@ def refresh_credits(user: User, db: Session):
 def get_or_create_dev_user(db: Session) -> User:
     user = db.scalar(select(User).where(User.google_sub == "dev-local-user"))
     if not user:
-        user = User(
-            google_sub="dev-local-user",
-            email="dev@oric.local",
-            name="Dev User",
-            plan="free",
-            credits=50,
-            is_admin=True,
-        )
+        user = User(google_sub="dev-local-user", email="dev@oric.local", name="Dev User", plan="free", credits=50, is_admin=True)
         db.add(user)
         db.commit()
         db.refresh(user)
@@ -219,6 +214,18 @@ def spend(user: User, db: Session, cost: int):
         raise HTTPException(402, f"Kredit yetarli emas. Kerak: {cost}, mavjud: {user.credits}.")
     user.credits -= cost
     db.commit()
+
+_hits: dict = defaultdict(deque)
+
+def throttle(user: User, bucket: str, limit: int, window: int = 60):
+    """Foydalanuvchi bo'yicha oddiy tezlik chegarasi (bitta jarayon uchun)."""
+    now = time.monotonic()
+    q = _hits[(user.id, bucket)]
+    while q and now - q[0] > window:
+        q.popleft()
+    if len(q) >= limit:
+        raise HTTPException(429, "Juda tez-tez so'rov yuborildi. Biroz kuting.")
+    q.append(now)
 
 class LLMError(Exception):
     pass
@@ -256,8 +263,7 @@ async def llm_stream(messages: list[dict], system: str = "", temperature: float 
                     if data == "[DONE]":
                         break
                     try:
-                        payload = json.loads(data)
-                        delta = payload["choices"][0]["delta"].get("content")
+                        delta = json.loads(data)["choices"][0]["delta"].get("content")
                     except Exception:
                         continue
                     if delta:
@@ -269,12 +275,12 @@ async def llm_stream(messages: list[dict], system: str = "", temperature: float 
 
 async def llm(messages: list[dict], system: str = "", temperature: float = 0.3) -> str:
     try:
-        text = "".join([d async for d in llm_stream(messages, system, temperature)]).strip()
+        text_ = "".join([d async for d in llm_stream(messages, system, temperature)]).strip()
     except LLMError as e:
         raise HTTPException(503, str(e))
-    if not text:
+    if not text_:
         raise HTTPException(502, "Model bo'sh javob qaytardi.")
-    return text
+    return text_
 
 def sse(o: dict) -> str:
     return "data: " + json.dumps(o, ensure_ascii=False) + "\n\n"
@@ -293,19 +299,15 @@ async def sse_stream(messages, system, on_done=None, meta=None, temperature: flo
     except Exception as e:
         yield sse({"error": f"Xato: {type(e).__name__}"})
     finally:
-        text = "".join(parts).strip()
-        if text and on_done:
+        answer = "".join(parts).strip()
+        if answer and on_done:
             try:
-                on_done(text)
+                on_done(answer)
             except Exception:
                 pass
 
 def stream_response(gen):
-    return StreamingResponse(
-        gen,
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
+    return StreamingResponse(gen, media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 def chat_system(lang: Optional[str]) -> str:
     names = {"uz": "Uzbek", "en": "English", "ru": "Russian"}
@@ -316,16 +318,13 @@ def chat_system(lang: Optional[str]) -> str:
     )
 
 def fill(o, v: dict):
+    """Workflow ichidagi to'liq mos keluvchi __O'RINBOSAR__ qiymatlarini almashtiradi."""
     if isinstance(o, dict):
         return {k: fill(x, v) for k, x in o.items()}
     if isinstance(o, list):
         return [fill(x, v) for x in o]
-    if isinstance(o, str):
-        if o in v and not isinstance(v[o], str):
-            return v[o]
-        for k, x in v.items():
-            if isinstance(x, str):
-                o = o.replace(k, x)
+    if isinstance(o, str) and o in v:
+        return v[o]
     return o
 
 async def comfy_generate(workflow_path: str, vals: dict, kind: str) -> str:
@@ -368,7 +367,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "app": APP_NAME, "version": APP_VERSION, "dev_auto_login": DEV_AUTO_LOGIN}
+    return {"status": "ok", "app": APP_NAME, "version": APP_VERSION}
 
 @app.get("/auth/google")
 async def google_login(request: Request):
@@ -376,10 +375,7 @@ async def google_login(request: Request):
         if DEV_AUTO_LOGIN:
             return RedirectResponse("/", status_code=303)
         raise HTTPException(503, "Google OAuth kalitlari sozlanmagan.")
-    return await oauth.google.authorize_redirect(
-        request,
-        os.getenv("GOOGLE_REDIRECT_URI", str(request.url_for("google_callback"))),
-    )
+    return await oauth.google.authorize_redirect(request, os.getenv("GOOGLE_REDIRECT_URI", str(request.url_for("google_callback"))))
 
 @app.get("/auth/callback", name="google_callback")
 async def google_callback(request: Request, db: Session = Depends(db_session)):
@@ -389,20 +385,15 @@ async def google_callback(request: Request, db: Session = Depends(db_session)):
         raise HTTPException(403, "Tasdiqlangan Google email talab qilinadi.")
     user = db.scalar(select(User).where(User.google_sub == info["sub"]))
     admins = {x.strip().lower() for x in os.getenv("ADMIN_EMAILS", "").split(",") if x.strip()}
+    email = info["email"].lower()
     if not user:
-        user = User(
-            google_sub=info["sub"],
-            email=info["email"].lower(),
-            name=info.get("name") or "ORIC user",
-            avatar=info.get("picture"),
-            is_admin=info["email"].lower() in admins,
-        )
+        user = User(google_sub=info["sub"], email=email, name=info.get("name") or "ORIC user", avatar=info.get("picture"), is_admin=email in admins)
         db.add(user)
     else:
-        user.email = info["email"].lower()
+        user.email = email
         user.name = info.get("name") or user.name
         user.avatar = info.get("picture")
-        user.is_admin = user.email in admins
+        user.is_admin = email in admins
     db.commit()
     db.refresh(user)
     refresh_credits(user, db)
@@ -417,10 +408,8 @@ def logout(request: Request):
 
 @app.get("/api/me")
 def me(user: User = Depends(current_user)):
-    return {
-        "id": user.id, "name": user.name, "email": user.email, "avatar": user.avatar,
-        "plan": user.plan, "credits": user.credits, "daily_credits": allowance(user.plan), "is_admin": user.is_admin,
-    }
+    return {"id": user.id, "name": user.name, "email": user.email, "avatar": user.avatar,
+            "plan": user.plan, "credits": user.credits, "daily_credits": allowance(user.plan), "is_admin": user.is_admin}
 
 @app.get("/api/status")
 async def status(user: User = Depends(current_user)):
@@ -433,8 +422,7 @@ async def status(user: User = Depends(current_user)):
     }
     async with httpx.AsyncClient(timeout=4) as c:
         try:
-            headers = {"Authorization": f"Bearer {key}"} if key else {}
-            r = await c.get(base + "/models", headers=headers)
+            r = await c.get(base + "/models", headers={"Authorization": f"Bearer {key}"} if key else {})
             out["llm"] = r.status_code < 500
             ids = [m.get("id") for m in r.json().get("data", [])] if r.status_code == 200 else []
             out["model_ready"] = out["llm"] and (not ids or model in ids or f"{model}:latest" in ids)
@@ -468,8 +456,7 @@ def conv_get(cid: int, user: User = Depends(current_user), db: Session = Depends
 @app.delete("/api/conversations/{cid}")
 def conv_delete(cid: int, user: User = Depends(current_user), db: Session = Depends(db_session)):
     c = own_conv(cid, user, db)
-    for m in db.scalars(select(Msg).where(Msg.conv_id == cid)).all():
-        db.delete(m)
+    db.execute(delete(Msg).where(Msg.conv_id == cid))
     db.delete(c)
     db.commit()
     return {"ok": True}
@@ -481,7 +468,8 @@ class ChatIn(BaseModel):
     lang: Optional[str] = "uz"
 
 @app.post("/api/chat/stream")
-async def chat_stream(payload: ChatIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
+def chat_stream(payload: ChatIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    throttle(user, "chat", 30)
     spend(user, db, 1)
     cid_in = payload.conversation_id or payload.conv_id
     if cid_in:
@@ -493,11 +481,11 @@ async def chat_stream(payload: ChatIn, user: User = Depends(current_user), db: S
         db.refresh(conv)
     rows = db.scalars(select(Msg).where(Msg.conv_id == conv.id).order_by(Msg.id.desc()).limit(20)).all()
     messages = [{"role": m.role, "content": m.content} for m in reversed(rows)] + [{"role": "user", "content": payload.message}]
-    cid, text = conv.id, payload.message
+    cid, user_text = conv.id, payload.message
 
     def save(answer: str):
         with SessionLocal() as s:
-            s.add(Msg(conv_id=cid, role="user", content=text))
+            s.add(Msg(conv_id=cid, role="user", content=user_text))
             s.add(Msg(conv_id=cid, role="assistant", content=answer))
             c = s.get(Conversation, cid)
             if c:
@@ -515,6 +503,7 @@ class TranslateIn(BaseModel):
 
 @app.post("/api/translate")
 async def translate(payload: TranslateIn, user: User = Depends(current_user)):
+    throttle(user, "ai", 20)
     target = (payload.target or payload.target_language or "English").strip()
     source = (payload.source or payload.source_language or "").strip()
     src = f" from {source}" if source else ""
@@ -533,20 +522,22 @@ class WriteIn(BaseModel):
     brief: str = Field(min_length=2, max_length=6000)
     lang: Optional[str] = "uz"
 
+def _write_prompt(p: WriteIn):
+    system = "You are an expert professional writer. Output only the finished text, no preface. Write in the language of the brief."
+    msg = f"Write a {p.type or p.kind or 'article'} in a {p.tone} tone, length: {p.length}.\nBrief: {p.brief}"
+    return [{"role": "user", "content": msg}], system
+
 @app.post("/api/write")
 async def write_sync(payload: WriteIn, user: User = Depends(current_user)):
-    wtype = payload.type or payload.kind or "article"
-    system = "You are an expert professional writer. Output only the finished text, no preface. Write in the language of the brief."
-    msg = f"Write a {wtype} in a {payload.tone} tone, length: {payload.length}.\nBrief: {payload.brief}"
-    text = await llm([{"role": "user", "content": msg}], system, temperature=0.7)
-    return {"text": text}
+    throttle(user, "ai", 20)
+    msgs, system = _write_prompt(payload)
+    return {"text": await llm(msgs, system, temperature=0.7)}
 
 @app.post("/api/write/stream")
 async def write_stream(payload: WriteIn, user: User = Depends(current_user)):
-    wtype = payload.type or payload.kind or "article"
-    system = "You are an expert professional writer. Output only the finished text, no preface. Write in the language of the brief."
-    msg = f"Write a {wtype} in a {payload.tone} tone, length: {payload.length}.\nBrief: {payload.brief}"
-    return stream_response(sse_stream([{"role": "user", "content": msg}], system))
+    throttle(user, "ai", 20)
+    msgs, system = _write_prompt(payload)
+    return stream_response(sse_stream(msgs, system))
 
 class SearchIn(BaseModel):
     query: str = Field(min_length=2, max_length=300)
@@ -554,6 +545,7 @@ class SearchIn(BaseModel):
 
 @app.post("/api/search")
 async def search_post(payload: SearchIn, user: User = Depends(current_user)):
+    throttle(user, "ai", 20)
     results = await web_search(payload.query)
     summary = ""
     if results:
@@ -567,17 +559,20 @@ async def search_post(payload: SearchIn, user: User = Depends(current_user)):
 
 @app.get("/api/search")
 async def search_get(q: str, user: User = Depends(current_user)):
+    throttle(user, "ai", 20)
     return await web_search(q)
 
 IMG_SIZES = {"1:1": (1024, 1024), "16:9": (1344, 768), "9:16": (768, 1344), "square": (1024, 1024), "wide": (1344, 768), "tall": (768, 1344)}
 
 class MediaIn(BaseModel):
     prompt: str = Field(min_length=2, max_length=2000)
-    negative_prompt: str = ""
+    negative_prompt: str = Field(default="", max_length=2000)
     aspect_ratio: str = "1:1"
 
 @app.post("/api/image")
-async def api_image(payload: MediaIn, user: User = Depends(current_user)):
+async def api_image(payload: MediaIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    throttle(user, "media", 6)
+    spend(user, db, 5)
     w, h = IMG_SIZES.get(payload.aspect_ratio, (1024, 1024))
     vals = {
         "__PROMPT__": payload.prompt,
@@ -587,17 +582,20 @@ async def api_image(payload: MediaIn, user: User = Depends(current_user)):
         "__CKPT__": os.getenv("COMFY_CHECKPOINT", "sd_xl_base_1.0.safetensors"),
     }
     pid = await comfy_generate(os.getenv("IMAGE_WORKFLOW", "workflows/image_workflow.json"), vals, "Rasm")
-    return {"id": pid, "url": f"/api/media/wait/{pid}"}
+    return {"id": pid}
 
 @app.post("/api/video")
-async def api_video(payload: MediaIn, user: User = Depends(current_user)):
+async def api_video(payload: MediaIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    throttle(user, "media", 6)
+    spend(user, db, 20)
     vals = {
         "__PROMPT__": payload.prompt,
         "__NEGATIVE__": payload.negative_prompt or "blurry, low quality, distorted",
         "__SEED__": random.randint(1, 2**31),
+        "__CKPT__": os.getenv("COMFY_VIDEO_CHECKPOINT", "v1-5-pruned-emaonly.safetensors"),
     }
     pid = await comfy_generate(os.getenv("VIDEO_WORKFLOW", "workflows/video_workflow.json"), vals, "Video")
-    return {"id": pid, "url": f"/api/media/wait/{pid}"}
+    return {"id": pid}
 
 @app.get("/api/media/status/{pid}")
 async def media_status(pid: str, user: User = Depends(current_user)):
@@ -632,8 +630,7 @@ async def media_status(pid: str, user: User = Depends(current_user)):
 
 @app.get("/api/media/file")
 async def media_file(filename: str, subfolder: str = "", type: str = "output", user: User = Depends(current_user)):
-    bad = ("/", "\\", "..")
-    if type not in ("output", "temp") or any(b in filename for b in bad) or ".." in subfolder or subfolder.startswith(("/", "\\")):
+    if type not in ("output", "temp") or any(b in filename for b in ("/", "\\", "..")) or ".." in subfolder or subfolder.startswith(("/", "\\")):
         raise HTTPException(400, "Noto'g'ri fayl")
     base = os.getenv("COMFYUI_URL", "").rstrip("/")
     if not base:
@@ -648,7 +645,7 @@ async def media_file(filename: str, subfolder: str = "", type: str = "output", u
 
 @app.get("/api/posts")
 def list_posts(db: Session = Depends(db_session)):
-    rows = db.scalars(select(CommunityPost).where(CommunityPost.hidden == False).order_by(desc(CommunityPost.id)).limit(100)).all()
+    rows = db.scalars(select(CommunityPost).where(CommunityPost.hidden == False).order_by(desc(CommunityPost.id)).limit(100)).all()  # noqa: E712
     return [{"id": p.id, "author": p.author, "body": p.body, "created_at": p.created_at.isoformat()} for p in rows]
 
 class PostIn(BaseModel):
@@ -656,6 +653,7 @@ class PostIn(BaseModel):
 
 @app.post("/api/posts")
 def create_post(payload: PostIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    throttle(user, "post", 10)
     p = CommunityPost(user_id=user.id, author=user.name, body=payload.body)
     db.add(p)
     db.commit()
@@ -668,6 +666,7 @@ class ReportCreateIn(BaseModel):
 
 @app.post("/api/reports")
 def create_report(payload: ReportCreateIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    throttle(user, "report", 10)
     if not db.get(CommunityPost, payload.post_id):
         raise HTTPException(404, "Post topilmadi")
     db.add(Report(post_id=payload.post_id, reporter_id=user.id, reason=payload.reason))
@@ -711,12 +710,9 @@ def checkout(plan: str = Form(...), user: User = Depends(current_user), db: Sess
     stripe.api_key = key
     try:
         session = stripe.checkout.Session.create(
-            mode="subscription",
-            line_items=[{"price": price_id, "quantity": 1}],
-            success_url=success_url,
-            cancel_url=cancel_url,
-            client_reference_id=str(user.id),
-            customer_email=user.email,
+            mode="subscription", line_items=[{"price": price_id, "quantity": 1}],
+            success_url=success_url, cancel_url=cancel_url,
+            client_reference_id=str(user.id), customer_email=user.email,
             metadata={"user_id": str(user.id), "plan": plan},
         )
         db.add(Payment(user_id=user.id, provider_session=session.id, plan=plan))
@@ -738,15 +734,23 @@ async def stripe_webhook(request: Request, db: Session = Depends(db_session)):
         event = stripe.Webhook.construct_event(await request.body(), request.headers.get("stripe-signature", ""), wh_secret)
     except Exception:
         raise HTTPException(400, "Webhook imzosi noto'g'ri.")
+    obj = event["data"]["object"]
     if event["type"] == "checkout.session.completed":
-        obj = event["data"]["object"]
         pay = db.scalar(select(Payment).where(Payment.provider_session == obj["id"]))
         if pay and pay.status != "paid":
             pay.status = "paid"
             u = db.get(User, pay.user_id)
             if u:
+                u.stripe_customer_id = obj.get("customer") or u.stripe_customer_id
                 u.plan = pay.plan
                 u.credits = allowance(pay.plan)
                 u.credit_date = datetime.now(TZ).date()
         db.commit()
+    elif event["type"] == "customer.subscription.deleted":
+        cust = obj.get("customer")
+        u = db.scalar(select(User).where(User.stripe_customer_id == cust)) if cust else None
+        if u:
+            u.plan = "free"
+            u.credits = min(u.credits, allowance("free"))
+            db.commit()
     return {"ok": True}
