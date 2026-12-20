@@ -1,7 +1,0 @@
-ComfyUI workflow'lar (API format). O'rinbosarlar to'liq mos kelgandagina almashtiriladi:
-__PROMPT__ __NEGATIVE__ __SEED__ __WIDTH__ __HEIGHT__ __CKPT__
-image_workflow.json - SD/SDXL (COMFY_CHECKPOINT).
-video_workflow.json - AnimateDiff (SD 1.5). Kerak: ComfyUI-AnimateDiff-Evolved, ComfyUI-VideoHelperSuite,
-  models/checkpoints/v1-5-pruned-emaonly.safetensors (COMFY_VIDEO_CHECKPOINT),
-  models/animatediff_models/mm_sd_v15_v2.ckpt. Node maydonlari versiyaga qarab farq qilsa,
-  ComfyUI'da workflow'ni qo'lda sozlab "Save (API Format)" bilan shu faylni almashtiring.
