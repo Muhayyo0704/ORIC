@@ -1,0 +1,26 @@
+UzConnect Git — tekshirilgan loyiha manbasi
+
+2027-01-01 tekshiruvi:
+- 11 ta avtomatik test o‘tdi.
+- Kodning tur tekshiruvi o‘tdi.
+- Bosh sahifada 600 MB yuklash yozuvi tekshirildi.
+- Google va email orqali kirish shakllari ko‘rindi; Lovable orqali kirish tugmasi yo‘q.
+- Ro‘yxatdan o‘tish shakli va yopiq sahifaga kirish cheklovi brauzerda tekshirildi.
+
+Cheklov: 600 MB limit va bekor qilish taqlid qilingan yuklash bilan test qilindi.
+Hisob bilan haqiqiy katta faylni yuklash va qayta olish hali tekshirilmagan.
+Google orqali haqiqiy kirish ham ushbu tekshiruvda bajarilmadi.
+
+Arxiv faqat manba kodini o‘z ichiga oladi. Hisoblar, mavjud ma’lumotlar,
+yuklangan fayllar, maxfiy .env sozlamalari, node_modules va Git tarixi kiritilmagan.
+
+Mahalliy ishga tushirish:
+1. Bun o‘rnating va shu papkada bun install buyrug‘ini bajaring.
+2. Lovable Cloud ulanish sozlamalarini .env fayliga kiriting:
+   VITE_SUPABASE_URL va VITE_SUPABASE_PUBLISHABLE_KEY.
+   Bu nomlar loyihada ishlatiladigan sozlama nomlaridir; maxfiy server kalitlarini kiritmang.
+3. bun run dev bilan oching; bun run test --maxWorkers=2 bilan testlarni ishga tushiring.
+
+Lovable Cloud sozlamalari, saqlash joyi va kirish xizmatlari ZIP bilan ko‘chmaydi.
+Yangi muhitda ular alohida sozlanishi kerak. GitHubning 100 MB cheklovi o‘zgarmaydi;
+600 MB fayl baytlari Git tarixiga emas, Lovable Cloud saqlash joyiga yuklanadi.
